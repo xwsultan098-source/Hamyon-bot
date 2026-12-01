@@ -126,7 +126,7 @@ async function load(){
   if(!INIT){$("bars").innerHTML='<div class="load">Hamyonni Telegram botdagi <b>Hamyon</b> tugmasi orqali oching.</div>';return}
   try{const j=await call({a:"list",from:fromDate()});today=parse(j.today);
     data=j.rows.map(r=>({id:r.id,t:r.tur==="kirim"?"in":"out",a:r.summa,c:r.kategoriya,n:r.izoh,d:r.sana,v:r.vaqt,m:r.manba}));
-    loaded=true;$("st").textContent="Botga yozganlaringiz shu yerda ko'rinadi.";render();if(stack.length)show();
+    loaded=true;$("st").textContent="Botga yozganlaringiz shu yerda ko'rinadi. (ID "+j.uid+" · jadvalda "+j.jami+" ta yozuv)";render();if(stack.length)show();
   }catch(e){$("bars").innerHTML='<div class="load">Ma\'lumot kelmadi. Internetni tekshirib, qayta oching.</div>'}
 }
 function range(){const e=iso(today);let s;
