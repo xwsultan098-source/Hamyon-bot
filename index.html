@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="uz"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hamyon</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday money tool, Telegram mini app
+   IDEA a pocket wallet: deep green leather band holding the balance, receipts below
+   PICTURE balance card + per-day paired bars of kirim/chiqim for the chosen period
+   COLOUR ground white/near-black, wallet green #0f3d32, kirim #0a9a5c, chiqim #d9482b
+   TYPE Manrope 800 + Manrope
+   LAYOUT one phone column (max 560px) centred; on laptop same column, sheets slide up */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1412);--ink:light-dark(#121816,#eef3f1);--mute:light-dark(#5d6b66,#9aaba5);--line:light-dark(#e3e9e6,#24302c);--soft:light-dark(#f3f7f5,#17201d);--wal:#0f3d32;--wal2:#165445;--in:light-dark(#0a9a5c,#3cc98a);--out:light-dark(#d9482b,#ff7a5c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;margin:0}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+.wrap{max-width:560px;margin:0 auto}
+.top{background:var(--wal);color:#eef7f3;margin-top:calc(-1*env(safe-area-inset-top,0px));padding:calc(env(safe-area-inset-top,0px) + 20px) max(5vw,16px,env(safe-area-inset-right,0px)) 22px max(5vw,16px,env(safe-area-inset-left,0px))}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:22px;margin:0;font-weight:800;letter-spacing:-.02em}
+.thm{width:38px;height:38px;border-radius:11px;background:var(--wal2);color:#eef7f3;font-size:18px;line-height:1;display:grid;place-items:center}
+.thm:active{transform:scale(.94)}
+.tabs{display:flex;background:var(--wal2);border-radius:12px;padding:4px}
+.tabs button{padding:8px 14px;border-radius:9px;font-weight:700;font-size:14px;color:#bcd8ce}
+.tabs button[aria-pressed=true]{background:#eef7f3;color:var(--wal)}
+.bal{margin:22px 0 4px;font-size:13px;color:#a9cbbf}
+.big{font-size:clamp(34px,10vw,48px);font-weight:800;letter-spacing:-.03em;line-height:1.05;white-space:nowrap}
+.per{font-size:14px;color:#a9cbbf;margin-top:6px}
+.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:18px}
+.tot{background:#eef7f3;color:#10211c;border-radius:16px;padding:14px;text-align:left;min-height:84px;transition:transform .15s}
+.tot:active{transform:scale(.97)}
+.tot b{display:block;font-size:clamp(17px,5vw,21px);font-weight:800;white-space:nowrap;letter-spacing:-.02em}
+.tot span{font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px}
+.dot{width:9px;height:9px;border-radius:50%}
+.tot small{font-size:12px;color:#5d6b66}
+.band{padding:20px max(5vw,16px,env(safe-area-inset-right,0px)) 110px max(5vw,16px,env(safe-area-inset-left,0px))}
+h2{font-size:17px;margin:0 0 12px;letter-spacing:-.01em}
+.bars{display:grid;gap:8px}
+.br{display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px;align-items:center;padding:6px 8px;border-radius:10px;text-align:left;width:100%}
+.br:hover{background:var(--soft)}
+.br .d{font-size:13px;color:var(--mute);font-weight:600;line-height:1.2}
+.br .t{display:grid;gap:3px}
+.bar{height:10px;border-radius:5px;min-width:3px}
+.bi{background:var(--in)}.bo{background:var(--out)}
+.leg{display:flex;gap:16px;font-size:13px;color:var(--mute);margin-bottom:10px}
+.leg span{display:flex;gap:6px;align-items:center}
+.empty{color:var(--mute);padding:24px 0;text-align:center}
+.fab{position:fixed;right:max(20px,env(safe-area-inset-right,0px));bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--wal);color:#fff;border-radius:999px;padding:15px 22px;font-weight:800;box-shadow:0 6px 18px rgba(15,61,50,.35);z-index:5}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:10;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:560px;max-height:88svh;overflow:auto;border-radius:20px 20px 0 0;padding:18px max(5vw,16px) calc(24px + env(safe-area-inset-bottom,0px))}
+.sh{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.sh h3{margin:0;font-size:19px;letter-spacing:-.02em;flex:1}
+.ib{width:40px;height:40px;border-radius:12px;background:var(--soft);font-size:20px;font-weight:700}
+.li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 4px;border-bottom:1px solid var(--line);width:100%;text-align:left}
+.li .l{display:grid;gap:2px}.li .l small{color:var(--mute);font-size:13px}
+.amt{font-weight:800;white-space:nowrap}
+.pin{color:var(--in)}.pout{color:var(--out)}
+.del{font-size:13px;color:var(--mute);padding:6px 8px;border-radius:8px;background:var(--soft);margin-left:8px}
+.sum{display:flex;justify-content:space-between;padding:12px 14px;border-radius:12px;background:var(--soft);margin-bottom:6px;font-weight:700}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.seg button{padding:12px;border-radius:12px;background:var(--soft);font-weight:800}
+.seg button[aria-pressed=true].i{background:var(--in);color:#fff}
+.seg button[aria-pressed=true].o{background:var(--out);color:#fff}
+label{display:block;font-size:13px;font-weight:700;color:var(--mute);margin:12px 0 6px}
+input{width:100%;font:inherit;font-size:16px;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
+input:focus{outline:none;border-color:var(--wal2)}
+#amt{font-size:24px;font-weight:800}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{padding:8px 12px;border-radius:999px;border:1.5px solid var(--line);font-size:14px;font-weight:600}
+.chips button[aria-pressed=true]{border-color:var(--wal2);background:var(--wal);color:#fff}
+.save{width:100%;margin-top:18px;padding:15px;border-radius:14px;background:var(--wal);color:#fff;font-weight:800;font-size:17px}
+.err{color:var(--out);font-size:14px;margin-top:8px}
+.load{color:var(--mute);padding:30px 0;text-align:center}
+.note{font-size:13px;color:var(--mute);margin-top:18px}
+@media(prefers-reduced-motion:no-preference){.sheet{animation:up .22s ease-out}@keyframes up{from{transform:translateY(40px);opacity:.4}}}
+</style>
+</head><body>
+
+<div class="wrap">
+<header class="top">
+  <div class="row"><div style="display:flex;align-items:center;gap:10px"><h1>Hamyon</h1><button class="thm" id="thm"></button></div>
+    <div class="tabs" role="group" aria-label="Davr">
+      <button data-p="d">Kun</button><button data-p="w">Hafta</button><button data-p="m">Oy</button>
+    </div>
+  </div>
+  <div class="bal">Qoldiq (shu davr)</div>
+  <div class="big" id="bal"></div>
+  <div class="per" id="per"></div>
+  <div class="duo">
+    <button class="tot" id="tin"><span><i class="dot" style="background:#0a9a5c"></i>Kirim</span><b id="vin"></b><small>Kunlar bo'yicha ›</small></button>
+    <button class="tot" id="tout"><span><i class="dot" style="background:#d9482b"></i>Chiqim</span><b id="vout"></b><small>Kunlar bo'yicha ›</small></button>
+  </div>
+</header>
+<main class="band">
+  <h2 id="ch"></h2>
+  <div class="leg"><span><i class="dot bi"></i>Kirim</span><span><i class="dot bo"></i>Chiqim</span></div>
+  <div class="bars" id="bars"></div>
+  <p class="note" id="st"></p>
+</main>
+</div>
+<button class="fab" id="add">+ Yozish</button>
+<div class="scrim" id="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+
+<script>
+{
+const API="https://script.google.com/macros/s/AKfycbxrPWTwnYuxZSrxS6nA4hTPnRmPJpTNsYCH_nnjKE6QS36K7y4PLTk1ZXys8RQlJUfV/exec"; // Apps Script Web App manzili (.../exec)
+const TG=window.Telegram&&Telegram.WebApp;const INIT=TG?TG.initData:"";
+if(TG){TG.ready();TG.expand()}
+const CAT={in:["Oylik","Yo'lovchi tashish","Savdo","Qarz qaytdi","Boshqa"],out:["Oziq-ovqat","Benzin","Kommunal","Telefon","Kiyim","Transport","Sog'liq","Qarz berdim","Boshqa"]};
+const MO=["yanvar","fevral","mart","aprel","may","iyun","iyul","avgust","sentabr","oktabr","noyabr","dekabr"];
+const WD=["Yak","Dush","Sesh","Chor","Pay","Jum","Shan"];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=n=>Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g," ")+" so'm";
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const parse=s=>{const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c)};
+const nice=s=>{const d=parse(s);return d.getDate()+"-"+MO[d.getMonth()]};
+const $=x=>document.getElementById(x);
+let today=new Date();today.setHours(0,0,0,0);
+let data=[],per="w",loaded=false;
+const q=o=>API+"?"+Object.entries(Object.assign({init:INIT},o)).map(([k,v])=>k+"="+encodeURIComponent(v)).join("&");
+async function call(o){const r=await fetch(q(o));const j=await r.json();if(!j.ok)throw new Error(j.error||"xato");return j}
+function fromDate(){const a=new Date(today);a.setDate(a.getDate()-6);const m=new Date(today.getFullYear(),today.getMonth(),1);return iso(a<m?a:m)}
+async function load(){
+  if(!INIT){$("bars").innerHTML='<div class="load">Hamyonni Telegram botdagi <b>Hamyon</b> tugmasi orqali oching.</div>';return}
+  try{const j=await call({a:"list",from:fromDate()});today=parse(j.today);
+    data=j.rows.map(r=>({id:r.id,t:r.tur==="kirim"?"in":"out",a:r.summa,c:r.kategoriya,n:r.izoh,d:r.sana,v:r.vaqt,m:r.manba}));
+    loaded=true;$("st").textContent="Botga yozganlaringiz shu yerda ko'rinadi.";render();if(stack.length)show();
+  }catch(e){$("bars").innerHTML='<div class="load">Ma\'lumot kelmadi. Internetni tekshirib, qayta oching.</div>'}
+}
+function range(){const e=iso(today);let s;
+  if(per==="d")s=e;else if(per==="w"){const d=new Date(today);d.setDate(d.getDate()-6);s=iso(d)}
+  else s=iso(new Date(today.getFullYear(),today.getMonth(),1));return [s,e]}
+const inP=()=>{const[s,e]=range();return data.filter(x=>x.d>=s&&x.d<=e)};
+const sumT=(arr,t)=>arr.filter(x=>x.t===t).reduce((a,x)=>a+x.a,0);
+function days(){const[s,e]=range();const out=[];for(let d=parse(e);iso(d)>=s;d.setDate(d.getDate()-1))out.push(iso(d));return out}
+function render(){
+  document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.p===per));
+  const L=inP(),i=sumT(L,"in"),o=sumT(L,"out"),[s,e]=range();
+  $("bal").textContent=loaded?(i-o<0?"−":"")+fmt(Math.abs(i-o)):"…";
+  $("per").textContent=per==="d"?"Bugun, "+nice(e):nice(s)+" – "+nice(e);
+  $("vin").textContent=loaded?fmt(i):"…";$("vout").textContent=loaded?fmt(o):"…";
+  $("ch").textContent=per==="d"?"Bugungi harakat":"Kunma-kun harakat";
+  if(!loaded)return;
+  const rows=days().map(d=>{const x=data.filter(r=>r.d===d);return{d,i:sumT(x,"in"),o:sumT(x,"out")}});
+  const max=Math.max(1,...rows.map(r=>Math.max(r.i,r.o)));
+  const shown=per==="m"?rows.filter(r=>r.i||r.o):rows;
+  $("bars").innerHTML=shown.some(r=>r.i||r.o)?shown.map(r=>`<button class="br" data-day="${r.d}"><span class="d">${WD[parse(r.d).getDay()]}<br>${nice(r.d)}</span><span class="t"><span class="bar bi" style="width:${r.i/max*100}%"></span><span class="bar bo" style="width:${r.o/max*100}%"></span></span></button>`).join(""):`<div class="empty">Bu davrda yozuv yo'q. Botga yozing: <i>benzin 95 ming</i></div>`;
+}
+let stack=[];
+function open(v){stack.push(v);show()}
+function back(){stack.pop();stack.length?show():close()}
+function close(){stack=[];$("scrim").hidden=true}
+function show(){const v=stack[stack.length-1];if(!v)return;$("scrim").hidden=false;$("sheet").innerHTML=v==="add"?addHTML():v.day?dayHTML(v):typeHTML(v.t);if(v==="add")bindAdd()}
+const head=t=>`<div class="sh">${stack.length>1?'<button class="ib" data-act="back" aria-label="Orqaga">‹</button>':""}<h3>${t}</h3><button class="ib" data-act="close" aria-label="Yopish">×</button></div>`;
+function typeHTML(t){const L=inP().filter(x=>x.t===t),cls=t==="in"?"pin":"pout";
+  const by={};L.forEach(x=>by[x.d]=(by[x.d]||0)+x.a);const ks=Object.keys(by).sort().reverse();
+  return head(t==="in"?"Kirim kunlari":"Chiqim kunlari")+`<div class="sum"><span>Jami</span><span class="${cls}">${fmt(sumT(L,t))}</span></div>`+
+  (ks.length?ks.map(d=>`<button class="li" data-day="${d}" data-t="${t}"><span class="l"><b>${nice(d)}</b><small>${WD[parse(d).getDay()]} · ${L.filter(x=>x.d===d).length} ta yozuv</small></span><span class="amt ${cls}">${fmt(by[d])} ›</span></button>`).join(""):`<div class="empty">Yozuv yo'q</div>`)}
+function dayHTML(v){const L=data.filter(x=>x.d===v.day&&(!v.t||x.t===v.t)).sort((a,b)=>(a.v||"")<(b.v||"")?-1:1);
+  return head(nice(v.day)+(v.t?(v.t==="in"?" — kirim":" — chiqim"):""))+(v.t?"":`<div class="sum"><span>Kirim / Chiqim</span><span><span class="pin">${fmt(sumT(L,"in"))}</span> · <span class="pout">${fmt(sumT(L,"out"))}</span></span></div>`)+
+  (L.length?L.map(x=>`<div class="li"><span class="l"><b>${esc(x.c)}</b><small>${esc(x.v||"")}${x.m==="ovoz"?" · ovozli":""}${x.n?" · "+esc(x.n):""}</small></span><span style="display:flex;align-items:center"><span class="amt ${x.t==="in"?"pin":"pout"}">${x.t==="in"?"+":"−"}${fmt(x.a)}</span><button class="del" data-del="${esc(x.id)}">O'chirish</button></span></div>`).join(""):`<div class="empty">Yozuv yo'q</div>`)}
+let f={t:"out",c:"Oziq-ovqat"};
+function addHTML(){return head("Yangi yozuv")+`<div class="seg"><button class="i" data-ft="in" aria-pressed="${f.t==="in"}">+ Kirim</button><button class="o" data-ft="out" aria-pressed="${f.t==="out"}">− Chiqim</button></div>
+<label for="amt">Summa, so'm</label><input id="amt" inputmode="numeric" placeholder="0" autocomplete="off">
+<label>${f.t==="in"?"Qayerdan keldi":"Nimaga sarflandi"}</label><div class="chips" id="chips">${CAT[f.t].map(c=>`<button data-c="${esc(c)}" aria-pressed="${c===f.c}">${esc(c)}</button>`).join("")}</div>
+<label for="nt">Izoh</label><input id="nt" placeholder="${f.t==="in"?"Masalan: Namangan – Toshkent, 3 kishi":"Masalan: AI-91, 20 litr"}">
+<label for="dt">Sana</label><input id="dt" type="date" value="${iso(today)}">
+<button class="save" id="sv">Saqlash</button><div class="err" id="er"></div>`}
+function bindAdd(){const a=$("amt");a.addEventListener("input",()=>{const n=a.value.replace(/\D/g,"");a.value=n?n.replace(/\B(?=(\d{3})+(?!\d))/g," "):""});
+  $("sv").onclick=async()=>{const n=Number(a.value.replace(/\D/g,""));const d=$("dt").value;
+    if(!n){$("er").textContent="Summani kiriting";return}if(!d){$("er").textContent="Sanani tanlang";return}
+    $("sv").disabled=true;$("sv").textContent="Saqlanmoqda…";
+    try{await call({a:"add",t:f.t==="in"?"kirim":"chiqim",s:n,c:f.c,n:$("nt").value.trim(),d});close();await load()}
+    catch(e){$("sv").disabled=false;$("sv").textContent="Saqlash";$("er").textContent="Saqlanmadi, qayta urinib ko'ring"}}}
+document.addEventListener("click",async ev=>{const b=ev.target.closest("button,[data-day]");if(!b)return;
+  if(b.dataset.p){per=b.dataset.p;render()}
+  else if(b.id==="tin")open({t:"in"});else if(b.id==="tout")open({t:"out"});
+  else if(b.id==="add"){f={t:"out",c:"Oziq-ovqat"};open("add")}
+  else if(b.dataset.act==="back")back();else if(b.dataset.act==="close")close();
+  else if(b.dataset.ft){f.t=b.dataset.ft;f.c=CAT[f.t][0];const keep=$("amt").value;show();$("amt").value=keep}
+  else if(b.dataset.c){f.c=b.dataset.c;document.querySelectorAll("#chips button").forEach(x=>x.setAttribute("aria-pressed",x===b))}
+  else if(b.dataset.del){b.disabled=true;b.textContent="…";try{await call({a:"del",id:b.dataset.del});data=data.filter(x=>x.id!==b.dataset.del);render();show()}catch(e){b.textContent="Xato"}}
+  else if(b.dataset.day)open({day:b.dataset.day,t:b.dataset.t||""});
+});
+$("scrim").addEventListener("click",e=>{if(e.target.id==="scrim")close()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&stack.length)back()});
+const R=document.documentElement;
+const isDark=()=>R.dataset.theme?R.dataset.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches;
+function paintThm(){const d=isDark();$("thm").textContent=d?"☀︎":"☾︎";$("thm").setAttribute("aria-label",d?"Kunduzgi rejim":"Tungi rejim")}
+let saved=null;try{saved=localStorage.getItem("hamyon-theme")}catch(e){}
+R.dataset.theme=saved||(TG&&TG.colorScheme)||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
+$("thm").onclick=()=>{const t=isDark()?"light":"dark";R.dataset.theme=t;try{localStorage.setItem("hamyon-theme",t)}catch(e){}paintThm()};
+paintThm();render();load();
+}
+</script>
+</body></html>
