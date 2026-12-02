@@ -111,7 +111,7 @@ input:focus{outline:none;border-color:var(--wal2)}
 const API="https://script.google.com/macros/s/AKfycbxrPWTwnYuxZSrxS6nA4hTPnRmPJpTNsYCH_nnjKE6QS36K7y4PLTk1ZXys8RQlJUfV/exec"; // Apps Script Web App manzili (.../exec)
 const TG=window.Telegram&&Telegram.WebApp;const INIT=TG?TG.initData:"";
 if(TG){TG.ready();TG.expand()}
-const CAT={in:["Oylik","Yo'lovchi tashish","Savdo","Qarz qaytdi","Boshqa"],out:["Oziq-ovqat","Benzin","Kommunal","Telefon","Kiyim","Transport","Sog'liq","Qarz berdim","Boshqa"]};
+const CAT={in:["Oylik","Yo'lovchi tashish","Savdo","Qarz qaytdi","Boshqa"],out:["Oziq-ovqat","Yoqilg'i","Kommunal","Telefon","Kiyim","Transport","Sog'liq","Qarz berdim","Boshqa"]};
 const MO=["yanvar","fevral","mart","aprel","may","iyun","iyul","avgust","sentabr","oktabr","noyabr","dekabr"];
 const WD=["Yak","Dush","Sesh","Chor","Pay","Jum","Shan"];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -168,7 +168,7 @@ let f={t:"out",c:"Oziq-ovqat"};
 function addHTML(){return head("Yangi yozuv")+`<div class="seg"><button class="i" data-ft="in" aria-pressed="${f.t==="in"}">+ Kirim</button><button class="o" data-ft="out" aria-pressed="${f.t==="out"}">− Chiqim</button></div>
 <label for="amt">Summa, so'm</label><input id="amt" inputmode="numeric" placeholder="0" autocomplete="off">
 <label>${f.t==="in"?"Qayerdan keldi":"Nimaga sarflandi"}</label><div class="chips" id="chips">${CAT[f.t].map(c=>`<button data-c="${esc(c)}" aria-pressed="${c===f.c}">${esc(c)}</button>`).join("")}</div>
-<label for="nt">Izoh</label><input id="nt" placeholder="${f.t==="in"?"Masalan: Namangan – Toshkent, 3 kishi":"Masalan: AI-91, 20 litr"}">
+<label for="nt">Izoh</label><input id="nt" placeholder="${f.t==="in"?"Masalan: Namangan – Toshkent, 3 kishi":"Masalan: metan, 20 kub"}">
 <label for="dt">Sana</label><input id="dt" type="date" value="${iso(today)}">
 <button class="save" id="sv">Saqlash</button><div class="err" id="er"></div>`}
 function bindAdd(){const a=$("amt");a.addEventListener("input",()=>{const n=a.value.replace(/\D/g,"");a.value=n?n.replace(/\B(?=(\d{3})+(?!\d))/g," "):""});
