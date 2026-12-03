@@ -75,6 +75,21 @@ input:focus{outline:none;border-color:var(--acc)}
 .chips button[aria-pressed=true]{border-color:var(--acc);background:var(--acc);color:#fff}
 .save{width:100%;margin-top:18px;padding:15px;border-radius:14px;background:var(--acc);color:#fff;font-weight:800;font-size:17px}
 .err{color:var(--out);font-size:14px;margin-top:8px}
+.ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);transform:translate(-50%,-70px);z-index:20;background:var(--card);color:var(--cink);border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.25);display:flex;align-items:center;gap:8px;transition:transform .2s;pointer-events:none}
+.ptr i{width:16px;height:16px;border:2px solid var(--acc);border-top-color:transparent;border-radius:50%;display:inline-block}
+.ptr.spin i{animation:rot .7s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+.kbtn{display:flex;align-items:center;gap:12px;width:100%;margin-top:10px;background:var(--card);color:var(--cink);border-radius:16px;padding:12px 14px;text-align:left;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+.kbtn .ki{width:38px;height:38px;border-radius:11px;background:var(--soft);display:grid;place-items:center;font-size:19px;flex:none}
+.kbtn .kt{flex:1;display:grid;gap:1px}.kbtn .kt b{font-size:15px}.kbtn .kt small{font-size:13px;color:var(--cmut)}
+.kc{border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.kc .r1{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.kc .r2{font-size:13px;color:var(--mute);margin-top:3px}
+.kc .r3{display:flex;gap:8px;margin-top:10px}
+.kc .r3 button{flex:1;padding:10px;border-radius:10px;font-weight:700;font-size:14px;background:var(--soft)}
+.kc .r3 .pay{background:var(--in);color:#fff}
+.warn{color:var(--out);font-weight:700}.soon{color:var(--acc);font-weight:700}
+.hr{border:0;border-top:1px solid var(--line);margin:18px 0 6px}
 .load{color:var(--mute);padding:30px 0;text-align:center}
 .note{font-size:13px;color:var(--mute);margin-top:18px}
 @media(prefers-reduced-motion:no-preference){.sheet{animation:up .22s ease-out}@keyframes up{from{transform:translateY(40px);opacity:.4}}}
@@ -95,6 +110,7 @@ input:focus{outline:none;border-color:var(--acc)}
     <button class="tot" id="tin"><span><i class="dot" style="background:#0a9a5c"></i>Kirim</span><b id="vin"></b><small>Kunlar bo'yicha ›</small></button>
     <button class="tot" id="tout"><span><i class="dot" style="background:#d9482b"></i>Chiqim</span><b id="vout"></b><small>Kunlar bo'yicha ›</small></button>
   </div>
+  <button class="kbtn" id="kbtn"><span class="ki">💳</span><span class="kt"><b>Kreditlar</b><small id="ksub">Kredit to'lovlarini eslatish</small></span><span>›</span></button>
 </header>
 <main class="band">
   <h2 id="ch"></h2>
@@ -104,13 +120,14 @@ input:focus{outline:none;border-color:var(--acc)}
 </main>
 </div>
 <button class="fab" id="add">+ Yozish</button>
+<div class="ptr" id="ptr"><i></i><span id="ptrt">Yangilash uchun torting</span></div>
 <div class="scrim" id="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 
 <script>
 {
 const API="https://script.google.com/macros/s/AKfycbxrPWTwnYuxZSrxS6nA4hTPnRmPJpTNsYCH_nnjKE6QS36K7y4PLTk1ZXys8RQlJUfV/exec"; // Apps Script Web App manzili (.../exec)
 const TG=window.Telegram&&Telegram.WebApp;const INIT=TG?TG.initData:"";
-if(TG){TG.ready();TG.expand()}
+if(TG){TG.ready();TG.expand();try{TG.disableVerticalSwipes&&TG.disableVerticalSwipes()}catch(e){}}
 const CAT={in:["Oylik","Yo'lovchi tashish","Savdo","Qarz qaytdi","Boshqa"],out:["Oziq-ovqat","Yoqilg'i","Kommunal","Telefon","Kiyim","Transport","Sog'liq","Kredit","Qarz berdim","Boshqa"]};
 const MO=["yanvar","fevral","mart","aprel","may","iyun","iyul","avgust","sentabr","oktabr","noyabr","dekabr"];
 const WD=["Yak","Dush","Sesh","Chor","Pay","Jum","Shan"];
@@ -121,7 +138,7 @@ const parse=s=>{const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c)};
 const nice=s=>{const d=parse(s);return d.getDate()+"-"+MO[d.getMonth()]};
 const $=x=>document.getElementById(x);
 let today=new Date();today.setHours(0,0,0,0);
-let data=[],per="w",loaded=false,wallet=null;
+let data=[],per="w",loaded=false,wallet=null,kr=[];
 const q=o=>API+"?"+Object.entries(Object.assign({init:INIT},o)).map(([k,v])=>k+"="+encodeURIComponent(v)).join("&");
 async function call(o){const r=await fetch(q(o));const j=await r.json();if(!j.ok)throw new Error(j.error||"xato");return j}
 function fromDate(){const a=new Date(today);a.setDate(a.getDate()-6);const m=new Date(today.getFullYear(),today.getMonth(),1);return iso(a<m?a:m)}
@@ -129,7 +146,7 @@ async function load(){
   if(!INIT){$("bars").innerHTML='<div class="load">Hamyonni Telegram botdagi <b>Hamyon</b> tugmasi orqali oching.</div>';return}
   try{const j=await call({a:"list",from:fromDate()});today=parse(j.today);
     data=j.rows.map(r=>({id:r.id,t:r.tur==="kirim"?"in":"out",a:r.summa,c:r.kategoriya,n:r.izoh,d:r.sana,v:r.vaqt,m:r.manba}));
-    wallet=j.qoldiqBor?Number(j.balans):null;loaded=true;$("st").textContent="Botga yozganlaringiz shu yerda ko'rinadi. (ID "+j.uid+" · jadvalda "+j.jami+" ta yozuv)";render();if(stack.length)show();
+    wallet=j.qoldiqBor?Number(j.balans):null;kr=j.kreditlar||[];ksub();loaded=true;$("st").textContent="Botga yozganlaringiz shu yerda ko'rinadi. (ID "+j.uid+" · jadvalda "+j.jami+" ta yozuv)";render();if(stack.length)show();
   }catch(e){$("bars").innerHTML='<div class="load">Ma\'lumot kelmadi. Internetni tekshirib, qayta oching.</div>'}
 }
 function range(){const e=iso(today);let s;
@@ -163,8 +180,27 @@ let stack=[];
 function open(v){stack.push(v);show()}
 function back(){stack.pop();stack.length?show():close()}
 function close(){stack=[];$("scrim").hidden=true}
-function show(){const v=stack[stack.length-1];if(!v)return;$("scrim").hidden=false;$("sheet").innerHTML=v==="add"?addHTML():v.day?dayHTML(v):typeHTML(v.t);if(v==="add")bindAdd()}
+function show(){const v=stack[stack.length-1];if(!v)return;$("scrim").hidden=false;$("sheet").innerHTML=v==="add"?addHTML():v==="kr"?krHTML():v.day?dayHTML(v):typeHTML(v.t);if(v==="add")bindAdd();if(v==="kr")bindKr()}
 const head=t=>`<div class="sh">${stack.length>1?'<button class="ib" data-act="back" aria-label="Orqaga">‹</button>':""}<h3>${t}</h3><button class="ib" data-act="close" aria-label="Yopish">×</button></div>`;
+const qachon=q=>q===null?"":q<0?`<span class="warn">${-q} kun kechikdi!</span>`:q===0?`<span class="warn">bugun</span>`:q===1?`<span class="soon">ertaga</span>`:`${q} kundan keyin`;
+function ksub(){const el=$("ksub");if(!kr.length){el.textContent="Kredit to'lovlarini eslatish";return}
+  const k=kr[0];el.innerHTML=`${kr.length} ta · keyingisi: ${esc(k.nomi)}, ${k.sana?nice(k.sana):""} ${qachon(k.qoldi)}`}
+function krHTML(){const jami=kr.reduce((a,k)=>a+k.summa,0);
+  return head("💳 Kreditlar")+(kr.length?`<div class="sum"><span>Oylik jami</span><span class="pout">${fmt(jami)}</span></div>`+kr.map(k=>`<div class="kc"><div class="r1"><b>${esc(k.nomi)}</b><span class="amt">${fmt(k.summa)}</span></div>
+  <div class="r2">Har oy ${k.kun}-sanada · keyingisi: ${k.sana?nice(k.sana):"—"} ${qachon(k.qoldi)}</div>
+  <div class="r3">${k.qoldi!==null&&k.qoldi<=3?`<button class="pay" data-kpay="${esc(k.id)}">✅ To'ladim</button>`:""}<button data-kdel="${esc(k.id)}">🗑 O'chirish</button></div></div>`).join(""):`<div class="empty">Hali kredit yo'q. Pastda qo'shing — to'lov kunidan 1 kun oldin botda har 30 daqiqada eslataman.</div>`)+
+  `<hr class="hr"><h3 style="margin:10px 0 0;font-size:17px">➕ Yangi kredit</h3>
+  <label for="kn">Nomi</label><input id="kn" placeholder="Masalan: Anorbank, telefon kredit" maxlength="40">
+  <label for="ks">Oylik to'lov, so'm</label><input id="ks" inputmode="numeric" placeholder="1 200 000">
+  <label for="kk">Har oyning nechanchi sanasida</label><input id="kk" inputmode="numeric" placeholder="15" maxlength="2">
+  <button class="save" id="ksv">Qo'shish</button><div class="err" id="ker"></div>
+  <p class="note">Eslatma bot chatiga keladi: to'lovdan 1 kun oldin, 08:00–22:00 oralig'ida har 30 daqiqada, "To'ladim" bosilmaguncha.</p>`}
+function bindKr(){const s=$("ks");s.addEventListener("input",()=>{const n=s.value.replace(/\D/g,"");s.value=n?n.replace(/\B(?=(\d{3})+(?!\d))/g," "):""});
+  $("ksv").onclick=async()=>{const n=$("kn").value.trim(),sm=Number(s.value.replace(/\D/g,"")),k=parseInt($("kk").value,10);
+    if(!n){$("ker").textContent="Nomini yozing";return}if(!sm){$("ker").textContent="Summani yozing";return}
+    if(!(k>=1&&k<=31)){$("ker").textContent="Sana 1 dan 31 gacha bo'lsin";return}
+    $("ksv").disabled=true;$("ksv").textContent="Saqlanmoqda…";
+    try{await call({a:"kadd",n,s:sm,k});await load();show()}catch(e){$("ksv").disabled=false;$("ksv").textContent="Qo'shish";$("ker").textContent="Saqlanmadi, qayta urinib ko'ring"}}}
 function typeHTML(t){const L=inP().filter(x=>x.t===t),cls=t==="in"?"pin":"pout";
   const by={};L.forEach(x=>by[x.d]=(by[x.d]||0)+x.a);const ks=Object.keys(by).sort().reverse();
   return head(t==="in"?"Kirim kunlari":"Chiqim kunlari")+`<div class="sum"><span>Jami</span><span class="${cls}">${fmt(sumT(L,t))}</span></div>`+
@@ -189,6 +225,9 @@ document.addEventListener("click",async ev=>{const b=ev.target.closest("button,[
   if(b.dataset.p){per=b.dataset.p;render()}
   else if(b.id==="tin")open({t:"in"});else if(b.id==="tout")open({t:"out"});
   else if(b.id==="add"){f={t:"out",c:"Oziq-ovqat"};open("add")}
+  else if(b.id==="kbtn")open("kr");
+  else if(b.dataset.kdel){if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Rostdan o'chirasizmi?";return}b.disabled=true;try{await call({a:"kdel",id:b.dataset.kdel});await load();show()}catch(e){b.textContent="Xato"}}
+  else if(b.dataset.kpay){b.disabled=true;b.textContent="…";try{await call({a:"kpay",id:b.dataset.kpay});await load();show()}catch(e){b.textContent="Xato"}}
   else if(b.dataset.act==="back")back();else if(b.dataset.act==="close")close();
   else if(b.dataset.ft){f.t=b.dataset.ft;f.c=CAT[f.t][0];const keep=$("amt").value;show();$("amt").value=keep}
   else if(b.dataset.c){f.c=b.dataset.c;document.querySelectorAll("#chips button").forEach(x=>x.setAttribute("aria-pressed",x===b))}
@@ -203,6 +242,15 @@ function paintThm(){const d=isDark();$("thm").textContent=d?"☀︎":"☾︎";$(
 let saved=null;try{saved=localStorage.getItem("hamyon-theme")}catch(e){}
 R.dataset.theme=saved||(TG&&TG.colorScheme)||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
 $("thm").onclick=()=>{const t=isDark()?"light":"dark";R.dataset.theme=t;try{localStorage.setItem("hamyon-theme",t)}catch(e){}paintThm()};
+// Tepadan pastga tortib yangilash
+let py=null,pd=0,busy=false;const ptr=$("ptr"),ptrt=$("ptrt");
+const setP=(y,t,spin)=>{ptr.style.transform=`translate(-50%,${y}px)`;ptrt.textContent=t;ptr.classList.toggle("spin",!!spin)};
+addEventListener("touchstart",e=>{if(busy||!$("scrim").hidden||scrollY>0){py=null;return}py=e.touches[0].clientY;pd=0},{passive:true});
+addEventListener("touchmove",e=>{if(py===null)return;pd=e.touches[0].clientY-py;if(pd<=0)return;const y=Math.min(pd*.5,60)-70;setP(y,pd>110?"Qo'yib yuboring":"Yangilash uchun torting")},{passive:true});
+addEventListener("touchend",async()=>{if(py===null)return;py=null;
+  if(pd>110){busy=true;setP(0,"Yangilanmoqda…",true);try{TG&&TG.HapticFeedback&&TG.HapticFeedback.impactOccurred("light")}catch(e){}
+    await load();setP(0,"✓ Yangilandi");setTimeout(()=>{setP(-70,"");busy=false},700)}
+  else setP(-70,"")});
 paintThm();render();load();
 }
 </script>
